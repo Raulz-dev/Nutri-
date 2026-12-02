@@ -15,6 +15,7 @@ from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy import delete, select
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.websockets import WebSocketState
 
 from app.care.policies import utcnow
@@ -22,7 +23,9 @@ from app.config.settings import get_settings
 from app.database.session import AsyncSessionLocal
 from app.security.jwt import JWTService
 from app.security.rate_limit import limit_sensitive_requests
+from app.uazapi.models import UazapiConnection
 from app.users.domain.enums import UserRole, UserStatus
+from app.users.domain.user import User
 from app.users.infrastructure.models import RefreshSessionModel, UserModel
 from app.users.presentation.dependencies import bearer_scheme, get_jwt_service
 from app.whatsapp.models import WhatsAppSocketTicket
@@ -39,6 +42,15 @@ async def issue_ticket(
     db: Db,
     credentials: Annotated[HTTPAuthorizationCredentials, Depends(bearer_scheme)],
     jwt_service: Annotated[JWTService, Depends(get_jwt_service)],
+):
+    return await create_ticket(actor, db, credentials, jwt_service)
+
+
+async def create_ticket(
+    actor: User,
+    db: AsyncSession,
+    credentials: HTTPAuthorizationCredentials,
+    jwt_service: JWTService,
 ):
     claims = jwt_service.decode_access_token(credentials.credentials)
     raw = secrets.token_urlsafe(32)
@@ -77,12 +89,14 @@ async def consume_ticket(raw: str) -> WhatsAppSocketTicket | None:
         ).scalar_one_or_none()
 
 
-async def authorized(ticket: WhatsAppSocketTicket) -> bool:
+async def authorized(ticket: WhatsAppSocketTicket, *, uazapi: bool = False) -> bool:
     settings = get_settings()
-    if (
-        not settings.whatsapp_enabled
-        or ticket.user_id != settings.whatsapp_pilot_nutritionist_id
-        or ticket.access_expires_at <= utcnow()
+    if ticket.access_expires_at <= utcnow() or (
+        not uazapi
+        and (
+            not settings.whatsapp_enabled
+            or ticket.user_id != settings.whatsapp_pilot_nutritionist_id
+        )
     ):
         return False
     async with AsyncSessionLocal() as db:
@@ -93,6 +107,14 @@ async def authorized(ticket: WhatsAppSocketTicket) -> bool:
             or user.status != UserStatus.ACTIVE
             or user.deactivated_at
             or (user.credentials_changed_at and ticket.issued_at < user.credentials_changed_at)
+        ):
+            return False
+        if uazapi and not await db.scalar(
+            select(UazapiConnection.id).where(
+                UazapiConnection.user_id == ticket.user_id,
+                UazapiConnection.base_url.is_not(None),
+                UazapiConnection.encrypted_token.is_not(None),
+            )
         ):
             return False
         return bool(
@@ -109,7 +131,9 @@ async def authorized(ticket: WhatsAppSocketTicket) -> bool:
         )
 
 
-async def receive_changes(socket: WebSocket, connection, ticket: WhatsAppSocketTicket):
+async def receive_changes(
+    socket: WebSocket, connection, ticket: WhatsAppSocketTicket, *, uazapi: bool = False
+):
     async for notification in connection.notifies():
         try:
             data = json.loads(notification.payload)
@@ -117,7 +141,7 @@ async def receive_changes(socket: WebSocket, connection, ticket: WhatsAppSocketT
             continue
         if not isinstance(data, dict) or data.get("nutritionist_id") != str(ticket.user_id):
             continue
-        if not await authorized(ticket):
+        if not await authorized(ticket, uazapi=uazapi):
             await socket.close(code=1008)
             return
         await socket.send_json(
@@ -125,11 +149,11 @@ async def receive_changes(socket: WebSocket, connection, ticket: WhatsAppSocketT
         )
 
 
-async def guard_session(socket: WebSocket, ticket: WhatsAppSocketTicket):
+async def guard_session(socket: WebSocket, ticket: WhatsAppSocketTicket, *, uazapi: bool = False):
     ticks = 0
     while True:
         await asyncio.sleep(CHECK_INTERVAL)
-        if not await authorized(ticket):
+        if not await authorized(ticket, uazapi=uazapi):
             await socket.close(code=1008)
             return
         ticks += 1
@@ -149,8 +173,14 @@ async def wait_disconnect(socket: WebSocket):
 
 @router.websocket("/realtime")
 async def realtime(socket: WebSocket):
+    await serve_realtime(socket)
+
+
+async def serve_realtime(socket: WebSocket, *, uazapi: bool = False):
     settings = get_settings()
-    if not settings.whatsapp_enabled or socket.headers.get("origin") not in settings.cors_origins:
+    if (not uazapi and not settings.whatsapp_enabled) or socket.headers.get(
+        "origin"
+    ) not in settings.cors_origins:
         await socket.close(code=1008)
         return
     await socket.accept()
@@ -163,7 +193,7 @@ async def realtime(socket: WebSocket):
             return
         raw = frame.get("text")
         ticket = await consume_ticket(raw) if isinstance(raw, str) else None
-        if not ticket or not await authorized(ticket):
+        if not ticket or not await authorized(ticket, uazapi=uazapi):
             await socket.close(code=1008)
             return
         conninfo = (
@@ -171,16 +201,16 @@ async def realtime(socket: WebSocket):
             .set(drivername="postgresql")
             .render_as_string(hide_password=False)
         )
-        # One dedicated LISTEN connection per socket is bounded by the small pilot audience.
-        # Do not route this connection through a transaction-pooling proxy.
+        # LISTEN needs a dedicated connection, outside transaction-pooling proxies.
         async with await psycopg.AsyncConnection.connect(
             conninfo, autocommit=True, connect_timeout=5
         ) as connection:
-            await connection.execute("LISTEN nutri_whatsapp_changes")
+            channel = "nutri_uazapi_changes" if uazapi else "nutri_whatsapp_changes"
+            await connection.execute(f"LISTEN {channel}")
             await socket.send_json({"type": "ready"})
             tasks = [
-                asyncio.create_task(receive_changes(socket, connection, ticket)),
-                asyncio.create_task(guard_session(socket, ticket)),
+                asyncio.create_task(receive_changes(socket, connection, ticket, uazapi=uazapi)),
+                asyncio.create_task(guard_session(socket, ticket, uazapi=uazapi)),
                 asyncio.create_task(wait_disconnect(socket)),
             ]
             try:

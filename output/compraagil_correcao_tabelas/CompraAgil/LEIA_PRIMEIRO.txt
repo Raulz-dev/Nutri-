@@ -1,0 +1,24 @@
+COMPRAÁGIL — PAINEL REVISADO
+
+ABERTURA
+Feche o Power BI. Preserve a pasta atual como backup. Extraia este ZIP e copie a pasta CompraAgil inteira para C:\CompraAgil. Abra C:\CompraAgil\CompraAgil.pbip e clique em Atualizar. Não misture arquivos de versões anteriores. Use Exibição > Ajustar à página e as três abas inferiores.
+
+ORGANIZAÇÃO
+01 Visão executiva: cartões, comparação trimestral, vendas, atrasos e pedidos.
+02 Entregas e satisfação: pontualidade contra meta, notas e priorização por UF.
+03 Pedidos e parceiros: categorias, vendedores e detalhes da entrega.
+Cada página possui filtros independentes, inicialmente de 01/04/2018 a 30/06/2018. Clique em uma barra ou mês para filtrar os demais indicadores e tabelas da mesma página. Clique novamente na seleção ou em uma área vazia do gráfico para desfazê-la.
+
+CONFERÊNCIA DO 2º TRIMESTRE DE 2018
+Vendas de mercadorias: R$ 2.807.156,64
+Pedidos entregues: 19.646
+Ticket médio: R$ 142,89
+Entregas no prazo: 95,83%, com 19.643 entregas elegíveis
+Entregas atrasadas: 820
+Meta proposta: 95%; não é o SLA de incidentes da Atividade 02.
+
+DEFINIÇÕES
+Vendas usam itens de pedidos entregues, sem frete. Datas inconsistentes não entram na taxa de prazo. Ausência de nota não é zero. Valores associados a atrasos não são prejuízo. Apelidos de pedido e vendedor são identificadores de exibição, preservando as chaves originais para auditoria. A comparação trimestral só aparece para um trimestre civil completo.
+
+VALIDAÇÃO
+As taxas preservam 0% quando há base válida e nenhum evento; sem denominador, ficam em branco. A revisão é verificada com a ferramenta oficial de autoria de relatórios da Microsoft, com os esquemas JSON e com conciliação dos dados e filtros em Python. Isso não substitui a execução no Power BI Desktop. Este ambiente é macOS e não tem acesso ao motor DAX ou à instância Windows do usuário. A renderização e as interações ainda precisam de confirmação no Windows.

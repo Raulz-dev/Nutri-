@@ -58,12 +58,6 @@ export const startUazapiConversation = (
     body: JSON.stringify({ patient_id, phone }),
   });
 
-export const recoverUazapiMessages = (token: string, offset: number) =>
-  apiRequest<{ next_offset: number | null; skipped: number }>(
-    `/whatsapp/uazapi/recover?offset=${offset}`,
-    { token, method: "POST" },
-  );
-
 export const uazapiHistory = (token: string, chatId: string, before?: string) =>
   apiRequest<{
     items: UazapiMessage[];

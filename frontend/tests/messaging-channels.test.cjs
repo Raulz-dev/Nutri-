@@ -422,3 +422,84 @@ test("compositor compacto envia PDF selecionado sem exigir texto", async () => {
     global.FileReader = originalFileReader;
   }
 });
+
+test("webhook atualiza a conversa aberta com mensagem de outro aparelho sem recarregar", async () => {
+  const { MessagingChannelsTestApp } = await loadSource(
+    "../tests/fixtures/whatsapp-app.tsx",
+  );
+  const originalFetch = global.fetch;
+  const originalSocket = global.WebSocket;
+  let rows = [];
+  let socket;
+  class Socket {
+    static OPEN = 1;
+    readyState = 0;
+    constructor() {
+      socket = this;
+    }
+    send() {}
+    close() {
+      this.readyState = 3;
+      this.onclose?.({});
+    }
+    message(type) {
+      this.onmessage?.({ data: JSON.stringify({ type }) });
+    }
+  }
+  global.WebSocket = Socket;
+  global.fetch = async (url) => {
+    const path = new URL(url).pathname;
+    if (path.endsWith("/realtime-ticket"))
+      return reply({ ticket: "synthetic-ticket" });
+    if (path.endsWith("/pairing"))
+      return reply({ connected: true, logged_in: true, state: "connected" });
+    if (path.endsWith("/conversations"))
+      return reply([{ id: "chat", title: "Contato", last_message_at: null }]);
+    if (path.endsWith("/messages"))
+      return reply({ items: rows, next_before: null });
+    return reply({});
+  };
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  try {
+    await act(async () =>
+      root.render(React.createElement(MessagingChannelsTestApp)),
+    );
+    await act(async () => {
+      socket.readyState = 1;
+      socket.onopen?.({});
+      socket.message("ready");
+    });
+    await act(async () =>
+      container.querySelector(".uazapi-chat aside button").click(),
+    );
+    assert.ok(!container.textContent.includes("Enviada no celular"));
+    rows = [
+      {
+        id: "device-message",
+        direction: "outbound",
+        kind: "Conversation",
+        text: "Enviada no celular",
+        occurred_at: "2026-11-25T12:00:00Z",
+        delivery_status: "sent",
+      },
+    ];
+    await act(async () => {
+      socket.message("whatsapp.conversation_changed");
+      await new Promise((resolve) => setTimeout(resolve, 80));
+    });
+    assert.ok(container.textContent.includes("Enviada no celular"));
+    assert.equal(
+      container
+        .querySelector(".uazapi-chat aside button")
+        .getAttribute("aria-pressed"),
+      "true",
+    );
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+    global.fetch = originalFetch;
+    global.WebSocket = originalSocket;
+  }
+});

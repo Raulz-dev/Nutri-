@@ -1,0 +1,10 @@
+{
+  "table_visuals_changed": [
+    "CompraAgil.Report/definition/pages/a8ab40dc421041b6a912/visuals/a5e54637d82948c5a749/visual.json",
+    "CompraAgil.Report/definition/pages/fc742119590b47a38589/visuals/ada8f9d44cb44b388a99/visual.json",
+    "CompraAgil.Report/definition/pages/fc742119590b47a38589/visuals/8b238499785644f1b5e2/visual.json",
+    "CompraAgil.Report/definition/pages/cae835019d604980957f/visuals/6439eacfb7064480b86e/visual.json"
+  ],
+  "model_and_data_unchanged": true,
+  "native_reproduction": "unavailable_macos"
+}

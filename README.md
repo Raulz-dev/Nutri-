@@ -1,21 +1,52 @@
-# Nutri +
+# Nutri+
 
-Plataforma de acompanhamento nutricional Nutri +, com backend FastAPI e frontend React.
+Plataforma de acompanhamento nutricional desenvolvida como projeto de conclusão de curso, com backend FastAPI, frontend React e persistência em PostgreSQL.
 
-O módulo inicial oferece CRUD de usuários, autenticação JWT, controle de perfis,
-bloqueio de contas e recuperação de senha.
+## Funcionalidades
 
-O projeto segue o mesmo modelo arquitetural do sistema de cinema:
+- **Administração:** gestão de usuários, bloqueio de contas e aprovação do cadastro de nutricionistas.
+- **Autenticação:** JWT, renovação de sessão, controle de acesso por perfil e recuperação e alteração de senha.
+- **Atendimento nutricional:** vínculo com pacientes, anamnese, histórico clínico, medidas, evolução e metas de peso.
+- **Planos alimentares:** criação, edição, publicação, encerramento, histórico e exportação em PDF.
+- **Agenda e comunicação:** gerenciamento de consultas e mensagens entre paciente e nutricionista na plataforma.
+- **Portal do paciente:** acesso ao plano alimentar, evolução, preferências e mensagens.
+- **WhatsApp via UazAPI:** conexão por QR Code, conversas, envio de texto e mídia e recebimento por webhook.
+
+## Tecnologias e estrutura
+
+| Camada | Tecnologias |
+| --- | --- |
+| Frontend | React 19, TypeScript, Vite e React Router |
+| Backend | Python 3.14+, FastAPI e Pydantic |
+| Banco de dados | PostgreSQL, SQLAlchemy assíncrono, psycopg e Alembic |
+| Segurança | JWT, Argon2 e criptografia Fernet |
+| Qualidade | pytest, Ruff e testes do frontend com Node.js e jsdom |
 
 ```text
-router -> caso de uso -> domínio -> repositório -> PostgreSQL
+backend/
+  app/
+    care/         # Atendimento, planos, consultas e comunicação
+    users/        # Domínio, casos de uso, repositórios e rotas de usuários
+    uazapi/       # Integração WhatsApp utilizada pela interface
+    whatsapp/     # Piloto anterior da Meta e infraestrutura compartilhada
+    security/     # Autenticação e controle de requisições
+    cli/          # Comandos administrativos
+  migrations/
+  tests/
+frontend/
+  src/
+    features/     # Funcionalidades por perfil
+    components/   # Componentes compartilhados
+    routes/       # Proteção de rotas
+  tests/
 ```
 
 ## Requisitos
 
-- Python 3.14
-- PostgreSQL
-- uv
+- Python 3.14 ou superior e uv.
+- PostgreSQL disponível e um banco criado para a aplicação.
+- Node.js 22 LTS com npm compatível.
+- Servidor SMTP para os fluxos que enviam e-mails.
 
 ## Configuração
 
@@ -23,11 +54,40 @@ router -> caso de uso -> domínio -> repositório -> PostgreSQL
 cd backend
 cp .env.example .env
 uv sync --dev
+```
+
+Configure `backend/.env` antes de iniciar:
+
+- `DATABASE_URL`: conexão com o PostgreSQL.
+- `JWT_SECRET`: segredo próprio com pelo menos 32 caracteres.
+- `OUTBOX_ENCRYPTION_KEY`: chave Fernet para a fila de e-mails e tokens UazAPI.
+- `SMTP_*`: servidor, remetente e autenticação de e-mail.
+- `CORS_ORIGINS`: origens permitidas do frontend.
+- `INVITATION_URL` e `PASSWORD_RESET_URL`: URLs de primeiro acesso e redefinição de senha.
+
+Gere a chave uma vez e salve o resultado em `OUTBOX_ENCRYPTION_KEY`:
+
+```bash
+uv run python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
+Não versione credenciais nem o `.env`. Guarde uma cópia protegida da chave de criptografia.
+
+Aplique as migrações e inicie a API:
+
+```bash
 uv run alembic upgrade head
 uv run uvicorn app.main:app --reload --reload-dir app
 ```
 
-Swagger: `http://127.0.0.1:8000/docs`
+Documentação: [Swagger](http://127.0.0.1:8000/docs). Disponibilidade: [health](http://127.0.0.1:8000/health).
+
+Em outro terminal, execute o worker responsável pela fila de e-mails:
+
+```bash
+cd backend
+uv run python -m app.care.email_worker
+```
 
 ## Frontend
 
@@ -36,33 +96,28 @@ Em outro terminal:
 ```bash
 cd frontend
 cp .env.example .env
-npm install
+npm ci
 npm run dev
 ```
 
-Aplicação: `http://127.0.0.1:5173/login`
+Aplicação: [Nutri+](http://localhost:5173/login).
 
-Após o login, o usuário é direcionado para `/app/paciente`, que atualmente funciona
-como protótipo com dados fictícios. Cadastro público aceita apenas pacientes.
+Configure `VITE_API_URL` em `frontend/.env` para a API, por padrão `http://localhost:8000/api/v1`. O endereço do frontend deve constar em `CORS_ORIGINS`.
+
+O cadastro público cria contas de pacientes.
+Em **Sou nutricionista**, o profissional envia nome, e-mail, CPF e CRN para análise
+em **Administração → Solicitações de cadastro**. Na aprovação,
+o sistema usa a fila de e-mail existente para enviar o link de primeiro acesso.
+O profissional confirma o CPF cadastrado e define a senha nesse link.
 Recuperação de senha depende de SMTP configurado.
-
-O link de demonstração abre `/app/paciente`, um protótipo com dados fictícios.
-Plano alimentar, substituições, evolução, consultas e mensagens ainda não possuem
-integração com o backend ou persistência. As quantidades são exemplos do protótipo,
-não uma prescrição nutricional validada. Botões de notificações, detalhes de consulta
-e mensagens ainda não executam ações.
-
-O frontend tem verificação de tipos e build, mas ainda não possui scripts de lint
-ou testes automatizados. Use uma combinação compatível de Node.js e npm; o npm 11
-instalado requer Node.js 20.17+ ou 22.9+.
 
 Validação do frontend:
 
 ```bash
 cd frontend
+npm test
 npm run typecheck
 npm run build
-npm audit
 ```
 
 ## Testes e qualidade
@@ -73,6 +128,8 @@ uv run pytest
 uv run ruff check .
 uv run ruff format --check .
 ```
+
+Os testes de integração dependem de PostgreSQL. Use um banco exclusivo de testes e confira `DATABASE_URL` antes de executar. A configuração padrão está em `backend/tests/conftest.py`.
 
 ## Primeiro administrador
 
@@ -136,8 +193,7 @@ O download aceita até 20 MiB e interrompe respostas excessivas durante a
 transferência, antes de interpretar o JSON.
 
 Em **Mensagens → WhatsApp**, abra uma conversa recebida para consultar o
-histórico e responder com texto. A tela consulta atualizações a cada 10
-segundos enquanto está visível. O histórico começa com as mensagens recebidas
+histórico e responder com texto. A tela recebe atualizações via WebSocket autenticado, com consultas periódicas de contingência enquanto está visível. O histórico começa com as mensagens recebidas
 pelo webhook e as enviadas pelo +Saúde.
 
 Cada envio tem um identificador reservado no banco antes da chamada à
@@ -148,3 +204,21 @@ registrada.
 
 A UazAPI informa que falhas de entrega HTTP não são reenviadas automaticamente.
 Acompanhe os erros de entrega no provedor.
+
+### Abrir uma conversa
+
+Em **Mensagens → WhatsApp**, use **Nova conversa** para selecionar um paciente ativo vinculado e informar seu número confirmado, com DDI e DDD, somente com dígitos. A conversa abre no compositor para envio da primeira mensagem.
+
+### Infraestrutura do tempo real
+
+O proxy deve permitir WebSocket em `/api/v1/whatsapp/uazapi/realtime`. A conexão com o PostgreSQL deve suportar `LISTEN`, sem pool em modo transação. A autenticação usa um ticket enviado no primeiro frame, sem credenciais na URL.
+
+A integração UazAPI não depende da ativação de `WHATSAPP_ENABLED` e `WHATSAPP_SENDS_ENABLED`, utilizadas pelo piloto anterior da Meta.
+
+## Publicação
+
+Configure `APP_ENV=production`, `DEBUG=false`, segredos próprios, `METRICS_TOKEN`, SMTP com STARTTLS e as URLs públicas. Aplique as migrações, mantenha o worker de e-mails em execução e sirva o build do frontend com suporte às rotas da aplicação.
+
+Use HTTPS, configure CORS e WebSocket no proxy e mantenha backups do PostgreSQL e da chave de criptografia. Execute a API com supervisão de processos, sem `--reload`.
+
+Testes locais não comprovam o funcionamento de SMTP, webhook público ou entrega de mensagens no ambiente hospedado. Essas integrações devem ser verificadas no ambiente de destino.

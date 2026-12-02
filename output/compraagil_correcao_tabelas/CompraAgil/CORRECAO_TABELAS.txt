@@ -1,0 +1,14 @@
+COMPRAÁGIL — CORREÇÃO DIRECIONADA ÀS TABELAS
+
+O log recebido localiza a falha ao montar uma dica de célula no visual TableEx: getGroupingTooltipInfo / isMeasure. Esta revisão desativa o tooltip visual das quatro tabelas e remove o sinalizador opcional active das projeções dessas tabelas. Não altera os dados, as medidas, os gráficos, os relacionamentos ou as interações.
+
+COMO USAR
+1. Feche o Power BI.
+2. Guarde a pasta atual C:\CompraAgil como backup. Use um nome de backup que ainda não exista.
+3. Extraia o ZIP e copie a nova pasta CompraAgil para C:\CompraAgil.
+4. Abra C:\CompraAgil\CompraAgil.pbip e atualize os dados se necessário.
+5. Passe o mouse sobre as tabelas nas três páginas. Teste os filtros e os gráficos antes de salvar como PBIX.
+
+Se quiser aplicar o contorno no relatório atual sem trocar de projeto: selecione cada tabela e desative Formatar visual > Geral > Dicas de ferramenta (Tooltips). Preserve as dicas dos gráficos.
+
+Este é um contorno baseado no log recebido. A reprodução da falha e a confirmação da correção no Power BI Desktop ainda dependem do Windows.

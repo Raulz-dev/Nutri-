@@ -390,3 +390,52 @@ async def test_stale_profile_update_preserves_new_password():
         saved = await repo.update(stale)
         assert saved.password_hash == "synthetic-replacement-hash"
         assert saved.name == "Nome atualizado"
+
+
+async def test_independent_browsers_keep_different_accounts_after_refresh_and_logout():
+    """Separate cookie jars model Chrome, Safari and another browser profile."""
+    patient, nutritionist, admin = await users(
+        UserRole.PATIENT, UserRole.NUTRITIONIST, UserRole.ADMIN
+    )
+    with (
+        TestClient(app) as patient_browser,
+        TestClient(app) as nutritionist_browser,
+        TestClient(app) as admin_browser,
+    ):
+        sessions = [
+            (patient_browser, patient),
+            (nutritionist_browser, nutritionist),
+            (admin_browser, admin),
+        ]
+        access = {}
+        for browser, user in sessions:
+            signed_in = login(browser, user, headers=ORIGIN)
+            assert signed_in.json()["refresh_token"] is None
+            assert browser.cookies.get("nutri_refresh")
+            access[user.id] = {"Authorization": "Bearer " + signed_in.json()["access_token"]}
+        assert len({browser.cookies.get("nutri_refresh") for browser, _ in sessions}) == 3
+        for browser, user in sessions:
+            restored = browser.post("/api/v1/auth/refresh", headers=ORIGIN)
+            assert restored.status_code == 200
+            auth = {"Authorization": "Bearer " + restored.json()["access_token"]}
+            access[user.id] = auth
+            current = browser.get("/api/v1/users/me", headers=auth)
+            assert current.status_code == 200
+            assert current.json()["id"] == str(user.id)
+            assert current.json()["role"] == user.role.value
+        assert patient_browser.get("/api/v1/users", headers=access[patient.id]).status_code == 403
+        assert (
+            nutritionist_browser.get("/api/v1/users", headers=access[nutritionist.id]).status_code
+            == 403
+        )
+        assert admin_browser.get("/api/v1/users", headers=access[admin.id]).status_code == 200
+        assert patient_browser.post("/api/v1/auth/logout", headers=ORIGIN).status_code == 204
+        assert patient_browser.post("/api/v1/auth/refresh", headers=ORIGIN).status_code == 401
+        for browser, user in sessions[1:]:
+            restored = browser.post("/api/v1/auth/refresh", headers=ORIGIN)
+            assert restored.status_code == 200
+            current = browser.get(
+                "/api/v1/users/me",
+                headers={"Authorization": "Bearer " + restored.json()["access_token"]},
+            )
+            assert current.json()["id"] == str(user.id)

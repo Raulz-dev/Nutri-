@@ -108,9 +108,8 @@ async def test_webhook_authenticates_and_validates_without_echoing_credentials(i
         oversized = payload(token, text="x" * 1_048_576)
         assert (await client.post(url(first), json=oversized)).status_code == 413
 
-        outgoing = payload(token, fromMe=True)
         unrelated = {"EventType": "messages_update", "token": token}
-        for body in (outgoing, unrelated):
+        for body in (unrelated,):
             response = await client.post(url(first), json=body)
             assert response.status_code == 204
     for model in (UazapiMessage, UazapiConversation, UazapiSender):
@@ -629,3 +628,58 @@ async def test_start_conversation_requires_owned_assignment_and_reuses_chat(inst
         history = await client.get(f"{path}/{first.json()['id']}/messages")
         assert history.json()["patient_id"] == str(patients[0])
         assert history.json()["items"] == []
+
+
+async def test_webhook_stores_other_device_messages_once(instances):
+    (connection, token), *_ = instances
+    outgoing = payload(
+        token,
+        fromMe=True,
+        messageid="device-message",
+        sender="owner@s.whatsapp.net",
+        text="Enviada pelo celular",
+    )
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        for _ in range(2):
+            assert (await client.post(url(connection), json=outgoing)).status_code == 204
+    (message,) = await rows(UazapiMessage, connection)
+    assert message.direction == "outbound"
+    assert message.delivery_status == "sent"
+    assert message.provider_message_id == "device-message"
+    assert message.text == "Enviada pelo celular"
+    (conversation,) = await rows(UazapiConversation, connection)
+    assert conversation.external_id == "100@s.whatsapp.net"
+
+
+async def test_webhook_does_not_duplicate_api_echo_without_tracking(instances):
+    (connection, token), *_ = instances
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        assert (await client.post(url(connection), json=payload(token))).status_code == 204
+        async with AsyncSessionLocal() as db, db.begin():
+            chat = await db.scalar(
+                select(UazapiConversation).where(UazapiConversation.connection_id == connection)
+            )
+            sender = await db.scalar(
+                select(UazapiSender).where(UazapiSender.connection_id == connection)
+            )
+            db.add(
+                UazapiMessage(
+                    connection_id=connection,
+                    conversation_id=chat.id,
+                    sender_id=sender.id,
+                    external_id="request:synthetic",
+                    provider_message_id="api-message",
+                    direction="outbound",
+                    kind="Conversation",
+                    text="Enviada pela plataforma",
+                    delivery_status="sent",
+                    occurred_at=datetime.now(UTC),
+                )
+            )
+        echo = payload(token, fromMe=True, messageid="api-message")
+        assert (await client.post(url(connection), json=echo)).status_code == 204
+    assert len(await rows(UazapiMessage, connection)) == 2

@@ -1,0 +1,107 @@
+// Criar cada medida separadamente no Power BI.
+// Modelo e colunas necessárias: páginas 5 e 6 do blueprint.
+// FatoPedido: order_id, order_status, ElegivelPrazo (booleano),
+// Atrasado (booleano), Nota (inteiro ou null), DiasEntrega, DataCompra.
+// FatoItem: order_id, order_item_id, price, freight_value, DataCompra.
+// Categorias e vendedores filtram FatoItem; clientes/UF filtram FatoPedido.
+// FatoPedido filtra FatoItem em direção única.
+// Usar DimData[Data] com calendário contínuo, marcado como tabela de datas.
+// DAX usa vírgulas; instalações configuradas para ';' devem adaptar separadores.
+
+Vendas de mercadorias =
+CALCULATE(
+    SUM(FatoItem[price]),
+    KEEPFILTERS(FatoPedido[order_status] = "delivered")
+)
+
+Pedidos entregues =
+VAR IDs = VALUES(FatoItem[order_id])
+RETURN
+CALCULATE(
+    DISTINCTCOUNT(FatoPedido[order_id]),
+    KEEPFILTERS(FatoPedido[order_status] = "delivered"),
+    KEEPFILTERS(TREATAS(IDs, FatoPedido[order_id]))
+)
+
+Ticket medio = DIVIDE([Vendas de mercadorias], [Pedidos entregues])
+
+Entregas elegiveis =
+VAR IDs = VALUES(FatoItem[order_id])
+RETURN
+CALCULATE(
+    DISTINCTCOUNT(FatoPedido[order_id]),
+    KEEPFILTERS(FatoPedido[ElegivelPrazo] = TRUE()),
+    KEEPFILTERS(TREATAS(IDs, FatoPedido[order_id]))
+)
+
+Pedidos atrasados =
+VAR IDs = VALUES(FatoItem[order_id])
+RETURN
+CALCULATE(
+    DISTINCTCOUNT(FatoPedido[order_id]),
+    KEEPFILTERS(FatoPedido[ElegivelPrazo] = TRUE()),
+    KEEPFILTERS(FatoPedido[Atrasado] = TRUE()),
+    KEEPFILTERS(TREATAS(IDs, FatoPedido[order_id]))
+)
+
+Entregas no prazo =
+VAR IDs = VALUES(FatoItem[order_id])
+RETURN
+CALCULATE(
+    DISTINCTCOUNT(FatoPedido[order_id]),
+    KEEPFILTERS(FatoPedido[ElegivelPrazo] = TRUE()),
+    KEEPFILTERS(FatoPedido[Atrasado] = FALSE()),
+    KEEPFILTERS(TREATAS(IDs, FatoPedido[order_id]))
+)
+
+Taxa de atraso = DIVIDE([Pedidos atrasados], [Entregas elegiveis])
+
+Taxa no prazo = DIVIDE([Entregas no prazo], [Entregas elegiveis])
+
+Meta proposta de prazo = 0.95
+
+Desvio da meta em pontos percentuais =
+IF(NOT ISBLANK([Taxa no prazo]), 100 * ([Taxa no prazo] - [Meta proposta de prazo]))
+
+Valor associado a atrasos =
+CALCULATE(
+    [Vendas de mercadorias],
+    KEEPFILTERS(FatoPedido[ElegivelPrazo] = TRUE()),
+    KEEPFILTERS(FatoPedido[Atrasado] = TRUE())
+)
+
+Nota media =
+VAR IDs = VALUES(FatoItem[order_id])
+RETURN
+CALCULATE(
+    AVERAGE(FatoPedido[Nota]),
+    KEEPFILTERS(FatoPedido[order_status] = "delivered"),
+    KEEPFILTERS(TREATAS(IDs, FatoPedido[order_id]))
+)
+
+Pedidos avaliados =
+VAR IDs = VALUES(FatoItem[order_id])
+RETURN
+CALCULATE(
+    COUNT(FatoPedido[Nota]),
+    KEEPFILTERS(FatoPedido[order_status] = "delivered"),
+    KEEPFILTERS(TREATAS(IDs, FatoPedido[order_id]))
+)
+
+Avaliacoes baixas =
+VAR IDs = VALUES(FatoItem[order_id])
+RETURN
+CALCULATE(
+    COUNT(FatoPedido[Nota]),
+    KEEPFILTERS(FatoPedido[order_status] = "delivered"),
+    KEEPFILTERS(FatoPedido[Nota] >= 1),
+    KEEPFILTERS(FatoPedido[Nota] <= 2),
+    KEEPFILTERS(TREATAS(IDs, FatoPedido[order_id]))
+)
+
+Taxa de avaliacoes baixas = DIVIDE([Avaliacoes baixas], [Pedidos avaliados])
+
+// Valor associado soma apenas os itens visíveis de pedidos atrasados.
+// Um pedido multicategoria pode contar em vários grupos: não somar contagens.
+// Exibir as taxas em %; valores monetários em BRL; nota com 2 casas decimais.
+// Não substituir BLANK por 100% ou zero em indicadores sem denominador.

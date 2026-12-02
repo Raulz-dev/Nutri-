@@ -1,0 +1,35 @@
+COMPRAÁGIL — ARQUIVOS DA ATIVIDADE FINAL
+
+ARQUIVOS PREPARADOS
+- CompraAgil_Apresentacao_6_Slides.pptx: seis slides editáveis, com notas de fala.
+- CompraAgil_Apresentacao_6_Slides.pdf: versão para leitura.
+- CompraAgil_Atividade03_Preenchida.docx: modelo da professora preenchido.
+- CompraAgil_Atividade03_Preenchida.pdf: versão para leitura.
+- CompraAgil_Trabalho_Consolidado_I_II_III.pdf: 26 páginas, com os documentos originais das Partes I e II e a Parte III preenchida.
+- PowerBI/CompraAgil.pbip: projeto Power BI editável com seis tabelas, 17 medidas e 14 visuais. Os dados tratados estão incorporados nas consultas M. Não exige configurar caminhos para os CSVs.
+
+PENDÊNCIAS PARA ATENDER À ATIVIDADE
+O PBIP teve a estrutura PBIR validada pelos esquemas públicos da Microsoft. Abertura no Desktop, execução do Power Query/DAX, comportamento dos filtros e conversão para PBIX ainda não foram verificados. Ele não é um arquivo PBIX. Não há captura real do Power BI no pacote. A imagem do documento e do slide 3 está identificada como prévia calculada.
+
+ETAPA NO WINDOWS
+1. Extrair o ZIP inteiro e manter juntas as pastas do projeto.
+2. Usar uma versão atual do Power BI Desktop e abrir PowerBI/CompraAgil.pbip. Se o Desktop solicitar habilitar o formato de projeto, seguir a orientação da aplicação e reiniciar.
+3. Atualizar os dados. O modelo importa a fotografia incorporada dos dados tratados da Olist. Essa atualização não busca novos registros na internet.
+4. No filtro Período de compra, selecionar 01/04/2018 a 30/06/2018. Caso a seleção padrão não seja aplicada pelo Desktop, selecionar manualmente.
+5. Conferir: vendas de mercadorias R$ 2.807.156,64; pedidos entregues 19.646; ticket R$ 142,89; pontualidade 95,83%; entregas elegíveis 19.643.
+6. Testar os filtros de UF, categoria e vendedor. As medidas de pedidos usam TREATAS para responder às dimensões dos itens. Conferir a lista de pedidos ao filtrar. Um pedido multicategoria pode aparecer em vários grupos.
+7. Caso sejam exibidos erros de importação ou visual, corrigir e repetir os controles antes de considerar o relatório validado. O projeto não foi aberto no motor do Power BI neste ambiente.
+8. Usar Salvar como e selecionar o formato Power BI (.pbix), quando disponível na versão instalada.
+9. Capturar a página inteira do relatório no Power BI, incluindo cartões, gráficos, segmentadores e tabela. Substituir a prévia do slide 3 e a figura da seção 4 da Atividade 03. Atualizar o PDF consolidado para remover a indicação de pendência.
+
+CRITÉRIOS
+Vendas somam o preço dos itens de pedidos entregues, sem frete. Não representam receita líquida da plataforma. Atraso compara os dias da entrega real e prometida; datas ausentes ou inconsistentes são excluídas da taxa. Estrelas não são NPS. Valor associado a atrasos não é prejuízo. A meta de pontualidade de 95% é uma proposta distinta dos SLAs de TI da Parte II.
+
+FONTE DOS DADOS
+CSVs Olist fornecidos em Downloads/archive.
+https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce
+
+REFERÊNCIAS DO PROJETO
+https://learn.microsoft.com/en-us/power-bi/developer/projects/projects-overview
+https://learn.microsoft.com/en-us/power-bi/developer/projects/projects-report
+https://learn.microsoft.com/en-us/power-bi/developer/projects/projects-dataset

@@ -1,0 +1,45 @@
+VERIFICAÇÃO DA REVISÃO
+
+CONCLUÍDO NESTE AMBIENTE
+- Validador oficial @microsoft/powerbi-report-authoring-cli 0.5.0: 0 erros e 0 avisos, incluindo esquemas remotos.
+- Parser oficial @microsoft/powerquery-parser 6.0.0: seis consultas com sintaxe válida.
+- 63 cenários de dados e filtros reconciliados em Python com os CSVs Olist originais.
+- Cinco relacionamentos verificados quanto a unicidade e referências.
+- 31 medidas revisadas quanto a referências e ciclos de dependência.
+- Três páginas conferidas quanto a limites e sobreposição dos objetos.
+- Configurações de interação entre gráficos, indicadores e tabelas verificadas estruturalmente.
+
+CORREÇÕES
+- Propriedades de fonte dos filtros corrigidas para textSize, conforme o catálogo oficial.
+- Caixas de texto e espaços reorganizados para tela larga 1600 por 900.
+- Contagens exibidas sem casas decimais.
+- Taxas com denominador válido e nenhum evento retornam zero. Sem denominador, ficam em branco.
+- Coberturas distinguem 0% de ausência de pedidos.
+- Códigos curtos de pedidos verificados sem colisões; chaves originais preservadas.
+
+LIMITAÇÃO EXPLÍCITA
+Não foi possível executar esta revisão no motor DAX ou renderizar pelo Power BI Desktop: o host oficial retornou HOST_UNAVAILABLE / UNSUPPORTED_OS neste macOS. A alternativa de serviço exige workspace e modelo publicado, que não estão disponíveis. Os testes em Python não executam DAX nem simulam eventos reais de interface. Portanto, a funcionalidade nativa integral ainda precisa de confirmação no Windows.
+
+CONFERÊNCIA NO POWER BI
+Com período de 01/04/2018 a 30/06/2018, use a página 01. Remova os demais filtros antes de cada cenário. Estes controles foram calculados a partir dos dados, não capturados no Power BI:
+
+UF: Todas; categoria: Todas
+Entregues: 19646; vendas: R$ 2.807.156,64; pontualidade: 95,83%; atrasados: 820 de 19643 elegíveis.
+
+UF: CE; categoria: Todas
+Entregues: 240; vendas: R$ 44.592,92; pontualidade: 87,08%; atrasados: 31 de 240 elegíveis.
+
+UF: Todas; categoria: Beleza e saúde
+Entregues: 2078; vendas: R$ 292.338,55; pontualidade: 94,51%; atrasados: 114 de 2078 elegíveis.
+
+UF: CE; categoria: Beleza e saúde
+Entregues: 30; vendas: R$ 5.656,68; pontualidade: 76,67%; atrasados: 7 de 30 elegíveis.
+
+UF: AC; categoria: Esporte e lazer
+Entregues: 1; vendas: R$ 98,99; pontualidade: 100,00%; atrasados: 0 de 1 elegíveis.
+
+Depois, confira as páginas 02 e 03. Selecione uma barra e confirme que os cartões e a tabela reagem. Salve como PBIX apenas depois de conferir as interações e os resultados. A versão que funcionava deve permanecer em backup.
+
+
+REVISÃO DE TABELAS
+O log de 30/11/2026 aponta falha ao formar tooltips de células (getGroupingTooltipInfo). Foram desativados os tooltips das quatro tabelas e removidos os sinalizadores opcionais active de suas projeções. Esta alteração não muda as medidas. A ausência do erro ao passar o mouse deve ser confirmada no Windows.

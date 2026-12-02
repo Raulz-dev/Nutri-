@@ -16,6 +16,7 @@ from app.config.settings import get_settings
 from app.operations import configure_operations
 from app.security.rate_limit import limit_sensitive_requests
 from app.uazapi.messaging import router as uazapi_messaging_router
+from app.uazapi.realtime import router as uazapi_realtime_router
 from app.uazapi.router import router as uazapi_router
 from app.uazapi.webhook import router as uazapi_webhook_router
 from app.users.presentation.auth_router import router as auth_router
@@ -55,6 +56,7 @@ api_v1.include_router(uazapi_webhook_router)
 api_v1.include_router(whatsapp_router)
 app.include_router(api_v1)
 app.include_router(whatsapp_realtime_router, prefix="/api/v1")
+app.include_router(uazapi_realtime_router, prefix="/api/v1")
 configure_operations(app)
 
 

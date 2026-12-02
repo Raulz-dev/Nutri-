@@ -8,12 +8,12 @@ import {
   type Dispatch,
   type SetStateAction,
 } from "react";
+import { useWhatsAppRealtime } from "../useWhatsAppRealtime";
 import { useVisiblePolling } from "../../../hooks/useVisiblePolling";
 import { ApiError } from "../../../lib/http-client";
 import { listPatients, type PatientRow } from "../../care/api";
 import { MessageBubble, MessageComposer } from "../../care/ConversationParts";
 import {
-  recoverUazapiMessages,
   startUazapiConversation,
   uazapiConversations,
   uazapiHistory,
@@ -112,7 +112,6 @@ export function UazapiChats({
   const [phone, setPhone] = useState("");
   const [action, setAction] = useState("");
   const [actionError, setActionError] = useState("");
-  const [recoveryStatus, setRecoveryStatus] = useState("");
   const sequence = useRef(0);
   const refresh = useCallback(async () => {
     const request = ++sequence.current;
@@ -129,6 +128,12 @@ export function UazapiChats({
     setLoadingMore(false);
     setError("");
   }, [token, pageCount]);
+  const realtime = useWhatsAppRealtime(
+    token,
+    refresh,
+    (reason) => setError(errorText(reason)),
+    "uazapi",
+  );
   useVisiblePolling(
     refresh,
     (reason) => {
@@ -178,51 +183,33 @@ export function UazapiChats({
     }
   }
 
-  async function recover() {
-    setAction("recover");
-    setActionError("");
-    setRecoveryStatus("Recuperando mensagens…");
-    try {
-      let offset: number | null = 0;
-      let skipped = 0;
-      while (offset !== null) {
-        const page = await recoverUazapiMessages(token, offset);
-        offset = page.next_offset;
-        skipped += page.skipped;
-      }
-      await refresh();
-      setRecoveryStatus(
-        skipped
-          ? `Recuperação concluída. ${skipped} mensagem(ns) incompatível(is) ignorada(s).`
-          : "Recuperação concluída.",
-      );
-    } catch (reason) {
-      setRecoveryStatus("");
-      setActionError(errorText(reason));
-    } finally {
-      setAction("");
-    }
-  }
-
   return (
     <>
       {error && <p role="alert">{error}</p>}
-      <div>
+      <div className="uazapi-conversation-actions">
         <button
           type="button"
+          className="nutri-primary uazapi-new-conversation"
           disabled={!connected || !!action}
+          aria-busy={action === "patients"}
           onClick={() => void openNewConversation()}
         >
-          Nova conversa
+          <svg
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6A8.4 8.4 0 0 1 12.5 3" />
+            <path d="M19 2v6m-3-3h6" />
+          </svg>
+          {action === "patients" ? "Carregando pacientes…" : "Nova conversa"}
         </button>
-        <button
-          type="button"
-          disabled={!connected || !!action}
-          onClick={() => void recover()}
-        >
-          Recuperar mensagens
-        </button>
-        {recoveryStatus && <p role="status">{recoveryStatus}</p>}
         {actionError && <p role="alert">{actionError}</p>}
         {patients && (
           <form onSubmit={start}>
@@ -307,6 +294,7 @@ export function UazapiChats({
             <UazapiThread
               key={selected.id}
               chat={selected}
+              realtimeRevision={realtime.revision}
               token={token}
               connected={connected}
               pendingSends={pendingSends}
@@ -324,6 +312,7 @@ export function UazapiChats({
 
 function UazapiThread({
   chat,
+  realtimeRevision,
   token,
   connected,
   onBack,
@@ -331,6 +320,7 @@ function UazapiThread({
   setPendingSends,
 }: {
   chat: UazapiConversation;
+  realtimeRevision: number;
   token: string;
   connected: boolean;
   onBack: () => void;
@@ -417,6 +407,10 @@ function UazapiThread({
     setError("");
   }, [token, chat.id]);
   useVisiblePolling(refresh, (reason) => setError(errorText(reason)), true);
+  useEffect(() => {
+    if (realtimeRevision === 0) return;
+    void refresh().catch((reason) => setError(errorText(reason)));
+  }, [realtimeRevision, refresh]);
 
   useLayoutEffect(() => {
     const view = historyView.current;

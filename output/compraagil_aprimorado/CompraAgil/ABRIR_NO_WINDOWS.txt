@@ -1,0 +1,10 @@
+COMPRAÁGIL — REVISÃO DO RELATÓRIO
+
+1. Feche o Power BI.
+2. Renomeie a pasta antiga C:\CompraAgil para C:\CompraAgil_backup. Não misture os arquivos antigos com esta versão.
+3. Extraia este ZIP e copie a nova pasta CompraAgil para C:\.
+4. Abra C:\CompraAgil\CompraAgil.pbip.
+5. Aguarde a página CompraÁgil Executivo. Clique em Atualizar se os valores estiverem vazios.
+6. Selecione o período de compra de 01/04/2018 a 30/06/2018.
+
+Correções desta revisão: versão interna PBIR 2.0.0, metadados .platform de relatório e modelo, identificadores padronizados de páginas/visuais/filtros e pagesMetadata 1.1.0. Os CSVs e as medidas foram preservados. A renderização no Power BI Desktop depende de confirmação no Windows.

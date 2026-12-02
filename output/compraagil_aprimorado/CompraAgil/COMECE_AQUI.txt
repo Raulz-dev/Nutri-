@@ -1,0 +1,26 @@
+COMPRAÁGIL — DASHBOARD APRIMORADO
+
+Páginas: 01 Visão executiva; 02 Entregas e satisfação; 03 Pedidos e parceiros.
+
+COMO ABRIR
+1. Feche o Power BI e preserve uma cópia da versão que funcionou.
+2. Renomeie a pasta antiga C:\CompraAgil para C:\CompraAgil_backup. Se esse nome já existir, escolha outro nome de backup.
+3. Extraia o ZIP e copie a nova pasta CompraAgil inteira para C:\.
+4. Abra C:\CompraAgil\CompraAgil.pbip e clique em Atualizar.
+5. Use as abas inferiores para navegar. Cada página tem seus próprios filtros, inicialmente no 2º trimestre de 2018. Alterar o filtro em uma página não altera os filtros das demais.
+6. Em Exibição, selecione Ajustar à página. Confira o período e os valores antes de apresentar.
+
+CONTROLE DO 2º TRIMESTRE DE 2018
+Vendas de mercadorias: R$ 2.807.156,64
+Pedidos entregues: 19.646
+Ticket médio: R$ 142,89
+Entregas no prazo: 95,83% em 19.643 entregas elegíveis
+Pedidos atrasados: 820
+
+O QUE MUDOU
+Layout com títulos, cores e filtros organizados. Três páginas. Contexto de período e comparação trimestral completa. Meta proposta de pontualidade. Análises de atraso, avaliação e cobertura. Categorias legíveis e vendedores com apelidos estáveis. As chaves originais foram preservadas no modelo.
+
+VALORES E LIMITES
+Somente pedidos entregues entram nas vendas e no ticket. Valores excluem frete. Média de entrega usa pedidos com datas consistentes. Ausência de avaliação não é nota zero. Mercadorias associadas a atrasos não representam perda financeira. As taxas não devem ser somadas entre grupos. A comparação de vendas aparece apenas para um trimestre civil completo. Vendedor 0001 e similares são apelidos, não nomes reais.
+
+As três páginas tiveram estrutura e referências verificadas. A aparência e o comportamento desta revisão ainda dependem de conferência no Power BI Desktop. A versão anterior que você confirmou funcionando foi preservada.

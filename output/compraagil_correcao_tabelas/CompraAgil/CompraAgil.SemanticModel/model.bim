@@ -1,0 +1,747 @@
+{
+  "name": "CompraAgil",
+  "compatibilityLevel": 1601,
+  "model": {
+    "culture": "pt-BR",
+    "sourceQueryCulture": "en-US",
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "dataAccessOptions": {
+      "legacyRedirects": true,
+      "returnErrorValuesAsNull": true
+    },
+    "tables": [
+      {
+        "name": "FatoPedido",
+        "columns": [
+          {
+            "name": "order_id",
+            "dataType": "string",
+            "sourceColumn": "order_id",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "customer_id",
+            "dataType": "string",
+            "sourceColumn": "customer_id",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "order_status",
+            "dataType": "string",
+            "sourceColumn": "order_status",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "DataCompra",
+            "dataType": "dateTime",
+            "sourceColumn": "DataCompra",
+            "summarizeBy": "none",
+            "formatString": "dd/MM/yyyy"
+          },
+          {
+            "name": "order_estimated_delivery_date",
+            "dataType": "dateTime",
+            "sourceColumn": "order_estimated_delivery_date",
+            "summarizeBy": "none",
+            "formatString": "dd/MM/yyyy"
+          },
+          {
+            "name": "order_delivered_customer_date",
+            "dataType": "dateTime",
+            "sourceColumn": "order_delivered_customer_date",
+            "summarizeBy": "none",
+            "formatString": "dd/MM/yyyy"
+          },
+          {
+            "name": "ElegivelPrazo",
+            "dataType": "boolean",
+            "sourceColumn": "ElegivelPrazo",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Atrasado",
+            "dataType": "boolean",
+            "sourceColumn": "Atrasado",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "SituacaoPrazo",
+            "dataType": "string",
+            "sourceColumn": "SituacaoPrazo",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "DiasEntrega",
+            "dataType": "double",
+            "sourceColumn": "DiasEntrega",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "DiasAtraso",
+            "dataType": "int64",
+            "sourceColumn": "DiasAtraso",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Nota",
+            "dataType": "int64",
+            "sourceColumn": "Nota",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "UF",
+            "dataType": "string",
+            "sourceColumn": "UF",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "StatusPedido",
+            "dataType": "string",
+            "sourceColumn": "StatusPedido",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Pedido",
+            "dataType": "string",
+            "sourceColumn": "Pedido",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "FatoPedido",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                " Fonte = Csv.Document(File.Contents(\"C:/CompraAgil/dados/FatoPedido.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                " Cabecalhos = Table.PromoteHeaders(Fonte, [PromoteAllScalars=true]),",
+                " Vazios = Table.ReplaceValue(Cabecalhos, \"\", null, Replacer.ReplaceValue, Table.ColumnNames(Cabecalhos)),",
+                " Tipos = Table.TransformColumnTypes(Vazios, {{\"order_id\", type text}, {\"customer_id\", type text}, {\"order_status\", type text}, {\"DataCompra\", type datetime}, {\"order_estimated_delivery_date\", type datetime}, {\"order_delivered_customer_date\", type datetime}, {\"ElegivelPrazo\", type logical}, {\"Atrasado\", type logical}, {\"SituacaoPrazo\", type text}, {\"DiasEntrega\", type number}, {\"DiasAtraso\", Int64.Type}, {\"Nota\", Int64.Type}, {\"UF\", type text}, {\"StatusPedido\", type text}, {\"Pedido\", type text}}, \"en-US\")",
+                "in Tipos"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Vendas de mercadorias",
+            "expression": [
+              "CALCULATE(",
+              "    SUM(FatoItem[price]),",
+              "    KEEPFILTERS(FatoPedido[order_status] = \"delivered\")",
+              ")"
+            ],
+            "formatString": "\"R$\" #,0.00",
+            "displayFolder": "Indicadores executivos"
+          },
+          {
+            "name": "Pedidos entregues",
+            "expression": [
+              "VAR IDs = VALUES(FatoItem[order_id])",
+              "RETURN",
+              "CALCULATE(",
+              "    DISTINCTCOUNT(FatoPedido[order_id]),",
+              "    KEEPFILTERS(FatoPedido[order_status] = \"delivered\"),",
+              "    KEEPFILTERS(TREATAS(IDs, FatoPedido[order_id]))",
+              ")"
+            ],
+            "formatString": "#,0",
+            "displayFolder": "Indicadores executivos"
+          },
+          {
+            "name": "Ticket medio",
+            "expression": [
+              "DIVIDE([Vendas de mercadorias], [Pedidos entregues])"
+            ],
+            "formatString": "\"R$\" #,0.00",
+            "displayFolder": "Indicadores executivos"
+          },
+          {
+            "name": "Entregas elegiveis",
+            "expression": [
+              "VAR IDs = VALUES(FatoItem[order_id])",
+              "RETURN",
+              "CALCULATE(",
+              "    DISTINCTCOUNT(FatoPedido[order_id]),",
+              "    KEEPFILTERS(FatoPedido[ElegivelPrazo] = TRUE()),",
+              "    KEEPFILTERS(TREATAS(IDs, FatoPedido[order_id]))",
+              ")"
+            ],
+            "formatString": "#,0",
+            "displayFolder": "Indicadores executivos"
+          },
+          {
+            "name": "Pedidos atrasados",
+            "expression": [
+              "VAR IDs = VALUES(FatoItem[order_id])",
+              "VAR Elegiveis = CALCULATE(DISTINCTCOUNT(FatoPedido[order_id]), KEEPFILTERS(FatoPedido[ElegivelPrazo] = TRUE()), KEEPFILTERS(TREATAS(IDs, FatoPedido[order_id])))",
+              "VAR Resultado = CALCULATE(DISTINCTCOUNT(FatoPedido[order_id]), KEEPFILTERS(FatoPedido[ElegivelPrazo] = TRUE()), KEEPFILTERS(FatoPedido[Atrasado] = TRUE()), KEEPFILTERS(TREATAS(IDs, FatoPedido[order_id])))",
+              "RETURN IF(Elegiveis > 0, COALESCE(Resultado, 0))"
+            ],
+            "formatString": "#,0",
+            "displayFolder": "Indicadores executivos"
+          },
+          {
+            "name": "Entregas no prazo",
+            "expression": [
+              "VAR IDs = VALUES(FatoItem[order_id])",
+              "VAR Elegiveis = CALCULATE(DISTINCTCOUNT(FatoPedido[order_id]), KEEPFILTERS(FatoPedido[ElegivelPrazo] = TRUE()), KEEPFILTERS(TREATAS(IDs, FatoPedido[order_id])))",
+              "VAR Resultado = CALCULATE(DISTINCTCOUNT(FatoPedido[order_id]), KEEPFILTERS(FatoPedido[ElegivelPrazo] = TRUE()), KEEPFILTERS(FatoPedido[Atrasado] = FALSE()), KEEPFILTERS(TREATAS(IDs, FatoPedido[order_id])))",
+              "RETURN IF(Elegiveis > 0, COALESCE(Resultado, 0))"
+            ],
+            "formatString": "#,0",
+            "displayFolder": "Indicadores executivos"
+          },
+          {
+            "name": "Taxa de atraso",
+            "expression": [
+              "DIVIDE([Pedidos atrasados], [Entregas elegiveis])"
+            ],
+            "formatString": "0.00%",
+            "displayFolder": "Indicadores executivos"
+          },
+          {
+            "name": "Taxa no prazo",
+            "expression": [
+              "DIVIDE([Entregas no prazo], [Entregas elegiveis])"
+            ],
+            "formatString": "0.00%",
+            "displayFolder": "Indicadores executivos"
+          },
+          {
+            "name": "Meta proposta de prazo",
+            "expression": [
+              "0.95"
+            ],
+            "formatString": "0.00%",
+            "displayFolder": "Indicadores executivos"
+          },
+          {
+            "name": "Desvio da meta em pontos percentuais",
+            "expression": [
+              "IF(NOT ISBLANK([Taxa no prazo]), 100 * ([Taxa no prazo] - [Meta proposta de prazo]))"
+            ],
+            "formatString": "0.00",
+            "displayFolder": "Indicadores executivos"
+          },
+          {
+            "name": "Valor associado a atrasos",
+            "expression": [
+              "VAR Valor = CALCULATE([Vendas de mercadorias], KEEPFILTERS(FatoPedido[ElegivelPrazo] = TRUE()), KEEPFILTERS(FatoPedido[Atrasado] = TRUE()))",
+              "RETURN IF([Entregas elegiveis] > 0, COALESCE(Valor, 0))"
+            ],
+            "formatString": "\"R$\" #,0.00",
+            "displayFolder": "Indicadores executivos"
+          },
+          {
+            "name": "Nota media",
+            "expression": [
+              "VAR IDs = VALUES(FatoItem[order_id])",
+              "RETURN",
+              "CALCULATE(",
+              "    AVERAGE(FatoPedido[Nota]),",
+              "    KEEPFILTERS(FatoPedido[order_status] = \"delivered\"),",
+              "    KEEPFILTERS(TREATAS(IDs, FatoPedido[order_id]))",
+              ")"
+            ],
+            "formatString": "0.00",
+            "displayFolder": "Indicadores executivos"
+          },
+          {
+            "name": "Pedidos avaliados",
+            "expression": [
+              "VAR IDs = VALUES(FatoItem[order_id])",
+              "RETURN",
+              "CALCULATE(",
+              "    COUNT(FatoPedido[Nota]),",
+              "    KEEPFILTERS(FatoPedido[order_status] = \"delivered\"),",
+              "    KEEPFILTERS(TREATAS(IDs, FatoPedido[order_id]))",
+              ")"
+            ],
+            "formatString": "#,0",
+            "displayFolder": "Indicadores executivos"
+          },
+          {
+            "name": "Avaliacoes baixas",
+            "expression": [
+              "VAR IDs = VALUES(FatoItem[order_id])",
+              "VAR Avaliados = CALCULATE(COUNT(FatoPedido[Nota]), KEEPFILTERS(FatoPedido[order_status] = \"delivered\"), KEEPFILTERS(TREATAS(IDs, FatoPedido[order_id])))",
+              "VAR Baixas = CALCULATE(COUNT(FatoPedido[Nota]), KEEPFILTERS(FatoPedido[order_status] = \"delivered\"), KEEPFILTERS(FatoPedido[Nota] >= 1), KEEPFILTERS(FatoPedido[Nota] <= 2), KEEPFILTERS(TREATAS(IDs, FatoPedido[order_id])))",
+              "RETURN IF(Avaliados > 0, COALESCE(Baixas, 0))"
+            ],
+            "formatString": "#,0",
+            "displayFolder": "Indicadores executivos"
+          },
+          {
+            "name": "Taxa de avaliacoes baixas",
+            "expression": [
+              "DIVIDE([Avaliacoes baixas], [Pedidos avaliados])"
+            ],
+            "formatString": "0.00%",
+            "displayFolder": "Indicadores executivos"
+          },
+          {
+            "name": "Vendas trimestre anterior",
+            "expression": "CALCULATE([Vendas de mercadorias], DATEADD(DimData[Data], -1, QUARTER))",
+            "formatString": "\"R$\" #,0.00"
+          },
+          {
+            "name": "Variacao de vendas trimestral",
+            "expression": "DIVIDE([Vendas de mercadorias] - [Vendas trimestre anterior], [Vendas trimestre anterior])",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Tempo medio de entrega",
+            "expression": [
+              "VAR IDs = VALUES(FatoItem[order_id])",
+              "RETURN CALCULATE(AVERAGE(FatoPedido[DiasEntrega]), KEEPFILTERS(FatoPedido[ElegivelPrazo] = TRUE()), KEEPFILTERS(TREATAS(IDs, FatoPedido[order_id])))"
+            ],
+            "formatString": "0.0 \"dias\"",
+            "displayFolder": "Análises complementares"
+          },
+          {
+            "name": "Atraso medio em dias",
+            "expression": [
+              "VAR IDs = VALUES(FatoItem[order_id])",
+              "RETURN CALCULATE(AVERAGE(FatoPedido[DiasAtraso]), KEEPFILTERS(FatoPedido[ElegivelPrazo] = TRUE()), KEEPFILTERS(FatoPedido[Atrasado] = TRUE()), KEEPFILTERS(TREATAS(IDs, FatoPedido[order_id])))"
+            ],
+            "formatString": "0.0 \"dias\"",
+            "displayFolder": "Análises complementares"
+          },
+          {
+            "name": "Cobertura de prazo",
+            "expression": [
+              "DIVIDE(COALESCE([Entregas elegiveis], 0), [Pedidos entregues])"
+            ],
+            "formatString": "0.0%",
+            "displayFolder": "Análises complementares"
+          },
+          {
+            "name": "Cobertura de avaliacoes",
+            "expression": [
+              "DIVIDE(COALESCE([Pedidos avaliados], 0), [Pedidos entregues])"
+            ],
+            "formatString": "0.0%",
+            "displayFolder": "Análises complementares"
+          },
+          {
+            "name": "Pedidos com itens",
+            "expression": [
+              "DISTINCTCOUNT(FatoItem[order_id])"
+            ],
+            "formatString": "#,0",
+            "displayFolder": "Análises complementares"
+          },
+          {
+            "name": "Valor de mercadorias do pedido",
+            "expression": [
+              "SUM(FatoItem[price])"
+            ],
+            "formatString": "\"R$\" #,0.00",
+            "displayFolder": "Análises complementares"
+          },
+          {
+            "name": "Periodo selecionado",
+            "expression": [
+              "FORMAT(MIN(DimData[Data]), \"dd/MM/yyyy\") & \" a \" & FORMAT(MAX(DimData[Data]), \"dd/MM/yyyy\")"
+            ],
+            "formatString": "",
+            "displayFolder": "Contexto do painel"
+          },
+          {
+            "name": "Vendas para exibir",
+            "expression": [
+              "VAR V = [Vendas de mercadorias]",
+              "RETURN IF(ISBLANK(V), BLANK(), IF(ABS(V) >= 1000000, \"R$ \" & FORMAT(V / 1000000, \"0.00\") & \" mi\", IF(ABS(V) >= 1000, \"R$ \" & FORMAT(V / 1000, \"0.0\") & \" mil\", \"R$ \" & FORMAT(V, \"#,0.00\"))))"
+            ],
+            "formatString": "",
+            "displayFolder": "Contexto do painel"
+          },
+          {
+            "name": "Valor atrasado para exibir",
+            "expression": [
+              "VAR V = [Valor associado a atrasos]",
+              "RETURN IF(ISBLANK(V), BLANK(), IF(ABS(V) >= 1000000, \"R$ \" & FORMAT(V / 1000000, \"0.00\") & \" mi\", IF(ABS(V) >= 1000, \"R$ \" & FORMAT(V / 1000, \"0.0\") & \" mil\", \"R$ \" & FORMAT(V, \"#,0.00\"))))"
+            ],
+            "formatString": "",
+            "displayFolder": "Contexto do painel"
+          },
+          {
+            "name": "Comparativo de vendas",
+            "expression": [
+              "VAR Inicio = MIN(DimData[Data])",
+              "VAR Fim = MAX(DimData[Data])",
+              "VAR InicioTrimestre = DATE(YEAR(Inicio), 1 + 3 * INT((MONTH(Inicio) - 1) / 3), 1)",
+              "VAR FimTrimestre = EOMONTH(InicioTrimestre, 2)",
+              "VAR Completo = Inicio = InicioTrimestre && Fim = FimTrimestre && COUNTROWS(VALUES(DimData[Data])) = DATEDIFF(Inicio, Fim, DAY) + 1",
+              "VAR Variacao = [Variacao de vendas trimestral]",
+              "RETURN IF(NOT(Completo), \"Compare trimestres completos\", IF(ISBLANK(Variacao), \"Sem base anterior comparável\", FORMAT(Variacao, \"+0.0%;-0.0%;0.0%\") & \" vs. trimestre anterior\"))"
+            ],
+            "formatString": "",
+            "displayFolder": "Contexto do painel"
+          },
+          {
+            "name": "Contexto da meta",
+            "expression": [
+              "VAR Taxa = [Taxa no prazo]",
+              "RETURN IF(ISBLANK(Taxa), \"Sem entregas elegíveis\", \"Meta proposta: 95% | \" & FORMAT(100 * (Taxa - 0.95), \"+0.00;-0.00;0.00\") & \" p.p.\")"
+            ],
+            "formatString": "",
+            "displayFolder": "Contexto do painel"
+          },
+          {
+            "name": "Contexto de pedidos",
+            "expression": [
+              "FORMAT([Entregas elegiveis], \"#,0\") & \" entregas elegíveis para prazo\""
+            ],
+            "formatString": "",
+            "displayFolder": "Contexto do painel"
+          },
+          {
+            "name": "Contexto das avaliacoes",
+            "expression": [
+              "FORMAT([Pedidos avaliados], \"#,0\") & \" avaliações válidas de entregues\""
+            ],
+            "formatString": "",
+            "displayFolder": "Contexto do painel"
+          },
+          {
+            "name": "Cor da pontualidade",
+            "expression": [
+              "IF(ISBLANK([Taxa no prazo]), \"#627682\", IF([Taxa no prazo] >= [Meta proposta de prazo], \"#087F83\", \"#B74939\"))"
+            ],
+            "formatString": "",
+            "displayFolder": "Contexto do painel"
+          }
+        ]
+      },
+      {
+        "name": "FatoItem",
+        "columns": [
+          {
+            "name": "order_id",
+            "dataType": "string",
+            "sourceColumn": "order_id",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "order_item_id",
+            "dataType": "int64",
+            "sourceColumn": "order_item_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "product_id",
+            "dataType": "string",
+            "sourceColumn": "product_id",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "seller_id",
+            "dataType": "string",
+            "sourceColumn": "seller_id",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "price",
+            "dataType": "double",
+            "sourceColumn": "price",
+            "summarizeBy": "none",
+            "formatString": "\"R$\" #,0.00"
+          },
+          {
+            "name": "freight_value",
+            "dataType": "double",
+            "sourceColumn": "freight_value",
+            "summarizeBy": "none",
+            "formatString": "\"R$\" #,0.00"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "FatoItem",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                " Fonte = Csv.Document(File.Contents(\"C:/CompraAgil/dados/FatoItem.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                " Cabecalhos = Table.PromoteHeaders(Fonte, [PromoteAllScalars=true]),",
+                " Vazios = Table.ReplaceValue(Cabecalhos, \"\", null, Replacer.ReplaceValue, Table.ColumnNames(Cabecalhos)),",
+                " Tipos = Table.TransformColumnTypes(Vazios, {{\"order_id\", type text}, {\"order_item_id\", Int64.Type}, {\"product_id\", type text}, {\"seller_id\", type text}, {\"price\", type number}, {\"freight_value\", type number}}, \"en-US\")",
+                "in Tipos"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "DimCliente",
+        "columns": [
+          {
+            "name": "customer_id",
+            "dataType": "string",
+            "sourceColumn": "customer_id",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "customer_unique_id",
+            "dataType": "string",
+            "sourceColumn": "customer_unique_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "customer_city",
+            "dataType": "string",
+            "sourceColumn": "customer_city",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "customer_state",
+            "dataType": "string",
+            "sourceColumn": "customer_state",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "DimCliente",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                " Fonte = Csv.Document(File.Contents(\"C:/CompraAgil/dados/DimCliente.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                " Cabecalhos = Table.PromoteHeaders(Fonte, [PromoteAllScalars=true]),",
+                " Vazios = Table.ReplaceValue(Cabecalhos, \"\", null, Replacer.ReplaceValue, Table.ColumnNames(Cabecalhos)),",
+                " Tipos = Table.TransformColumnTypes(Vazios, {{\"customer_id\", type text}, {\"customer_unique_id\", type text}, {\"customer_city\", type text}, {\"customer_state\", type text}}, \"en-US\")",
+                "in Tipos"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "DimProduto",
+        "columns": [
+          {
+            "name": "product_id",
+            "dataType": "string",
+            "sourceColumn": "product_id",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "product_category_name",
+            "dataType": "string",
+            "sourceColumn": "product_category_name",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Categoria",
+            "dataType": "string",
+            "sourceColumn": "Categoria",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "DimProduto",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                " Fonte = Csv.Document(File.Contents(\"C:/CompraAgil/dados/DimProduto.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                " Cabecalhos = Table.PromoteHeaders(Fonte, [PromoteAllScalars=true]),",
+                " Vazios = Table.ReplaceValue(Cabecalhos, \"\", null, Replacer.ReplaceValue, Table.ColumnNames(Cabecalhos)),",
+                " Tipos = Table.TransformColumnTypes(Vazios, {{\"product_id\", type text}, {\"product_category_name\", type text}, {\"Categoria\", type text}}, \"en-US\")",
+                "in Tipos"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "DimVendedor",
+        "columns": [
+          {
+            "name": "seller_id",
+            "dataType": "string",
+            "sourceColumn": "seller_id",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "seller_city",
+            "dataType": "string",
+            "sourceColumn": "seller_city",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "seller_state",
+            "dataType": "string",
+            "sourceColumn": "seller_state",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Vendedor",
+            "dataType": "string",
+            "sourceColumn": "Vendedor",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "DimVendedor",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                " Fonte = Csv.Document(File.Contents(\"C:/CompraAgil/dados/DimVendedor.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                " Cabecalhos = Table.PromoteHeaders(Fonte, [PromoteAllScalars=true]),",
+                " Vazios = Table.ReplaceValue(Cabecalhos, \"\", null, Replacer.ReplaceValue, Table.ColumnNames(Cabecalhos)),",
+                " Tipos = Table.TransformColumnTypes(Vazios, {{\"seller_id\", type text}, {\"seller_city\", type text}, {\"seller_state\", type text}, {\"Vendedor\", type text}}, \"en-US\")",
+                "in Tipos"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "DimData",
+        "columns": [
+          {
+            "name": "Data",
+            "dataType": "dateTime",
+            "sourceColumn": "Data",
+            "summarizeBy": "none",
+            "formatString": "dd/MM/yyyy",
+            "isKey": true
+          },
+          {
+            "name": "Ano",
+            "dataType": "int64",
+            "sourceColumn": "Ano",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Mes",
+            "dataType": "int64",
+            "sourceColumn": "Mes",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "AnoMes",
+            "dataType": "string",
+            "sourceColumn": "AnoMes",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Trimestre",
+            "dataType": "string",
+            "sourceColumn": "Trimestre",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "DimData",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                " Fonte = Csv.Document(File.Contents(\"C:/CompraAgil/dados/DimData.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                " Cabecalhos = Table.PromoteHeaders(Fonte, [PromoteAllScalars=true]),",
+                " Vazios = Table.ReplaceValue(Cabecalhos, \"\", null, Replacer.ReplaceValue, Table.ColumnNames(Cabecalhos)),",
+                " Tipos = Table.TransformColumnTypes(Vazios, {{\"Data\", type datetime}, {\"Ano\", Int64.Type}, {\"Mes\", Int64.Type}, {\"AnoMes\", type text}, {\"Trimestre\", type text}}, \"en-US\")",
+                "in Tipos"
+              ]
+            }
+          }
+        ],
+        "annotations": [
+          {
+            "name": "__PBI_TimeIntelligenceEnabled",
+            "value": "0"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "name": "117ee7aa-c057-472d-9e23-675b3e31e01a",
+        "fromTable": "FatoPedido",
+        "fromColumn": "DataCompra",
+        "toTable": "DimData",
+        "toColumn": "Data",
+        "fromCardinality": "many",
+        "toCardinality": "one",
+        "crossFilteringBehavior": "oneDirection",
+        "isActive": true
+      },
+      {
+        "name": "9533cf1c-e0fb-43d1-a2b2-00e076cfc2d7",
+        "fromTable": "FatoPedido",
+        "fromColumn": "customer_id",
+        "toTable": "DimCliente",
+        "toColumn": "customer_id",
+        "fromCardinality": "many",
+        "toCardinality": "one",
+        "crossFilteringBehavior": "oneDirection",
+        "isActive": true
+      },
+      {
+        "name": "047b325c-6bfc-4669-96f2-faaca0c9fb81",
+        "fromTable": "FatoItem",
+        "fromColumn": "order_id",
+        "toTable": "FatoPedido",
+        "toColumn": "order_id",
+        "fromCardinality": "many",
+        "toCardinality": "one",
+        "crossFilteringBehavior": "oneDirection",
+        "isActive": true
+      },
+      {
+        "name": "4d7d84fa-b7fe-4304-880d-55b361488e47",
+        "fromTable": "FatoItem",
+        "fromColumn": "product_id",
+        "toTable": "DimProduto",
+        "toColumn": "product_id",
+        "fromCardinality": "many",
+        "toCardinality": "one",
+        "crossFilteringBehavior": "oneDirection",
+        "isActive": true
+      },
+      {
+        "name": "e769d02a-9ec2-4721-87d5-81e9e65a5a00",
+        "fromTable": "FatoItem",
+        "fromColumn": "seller_id",
+        "toTable": "DimVendedor",
+        "toColumn": "seller_id",
+        "fromCardinality": "many",
+        "toCardinality": "one",
+        "crossFilteringBehavior": "oneDirection",
+        "isActive": true
+      }
+    ],
+    "annotations": [
+      {
+        "name": "PBI_QueryOrder",
+        "value": "[\"FatoPedido\", \"FatoItem\", \"DimCliente\", \"DimProduto\", \"DimVendedor\", \"DimData\"]"
+      }
+    ]
+  }
+}

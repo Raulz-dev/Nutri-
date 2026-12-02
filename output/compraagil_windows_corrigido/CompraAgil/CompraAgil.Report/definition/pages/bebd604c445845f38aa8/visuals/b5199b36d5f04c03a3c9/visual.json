@@ -1,0 +1,157 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "b5199b36d5f04c03a3c9",
+  "position": {
+    "x": 20,
+    "y": 735,
+    "width": 1240,
+    "height": 150,
+    "z": 13,
+    "tabOrder": 13
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "FatoPedido"
+                    }
+                  },
+                  "Property": "order_id"
+                }
+              },
+              "queryRef": "FatoPedido.order_id",
+              "nativeQueryRef": "order_id"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "FatoPedido"
+                    }
+                  },
+                  "Property": "DataCompra"
+                }
+              },
+              "queryRef": "FatoPedido.DataCompra",
+              "nativeQueryRef": "DataCompra"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "FatoPedido"
+                    }
+                  },
+                  "Property": "order_estimated_delivery_date"
+                }
+              },
+              "queryRef": "FatoPedido.order_estimated_delivery_date",
+              "nativeQueryRef": "order_estimated_delivery_date"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "FatoPedido"
+                    }
+                  },
+                  "Property": "order_delivered_customer_date"
+                }
+              },
+              "queryRef": "FatoPedido.order_delivered_customer_date",
+              "nativeQueryRef": "order_delivered_customer_date"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "FatoPedido"
+                    }
+                  },
+                  "Property": "UF"
+                }
+              },
+              "queryRef": "FatoPedido.UF",
+              "nativeQueryRef": "UF"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "FatoPedido"
+                    }
+                  },
+                  "Property": "SituacaoPrazo"
+                }
+              },
+              "queryRef": "FatoPedido.SituacaoPrazo",
+              "nativeQueryRef": "SituacaoPrazo"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "FatoPedido"
+                    }
+                  },
+                  "Property": "Vendas de mercadorias"
+                }
+              },
+              "queryRef": "FatoPedido.Vendas de mercadorias",
+              "nativeQueryRef": "Vendas de mercadorias"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "FatoPedido"
+                    }
+                  },
+                  "Property": "Nota media"
+                }
+              },
+              "queryRef": "FatoPedido.Nota media",
+              "nativeQueryRef": "Nota media"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Pedidos e evidências'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

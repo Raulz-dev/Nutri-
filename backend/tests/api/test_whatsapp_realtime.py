@@ -236,3 +236,85 @@ async def test_notify_only_after_commit_and_never_after_rollback(realtime_data):
         notifications = [n async for n in listener.notifies(timeout=2, stop_after=1)]
         assert len(notifications) == 1
         assert json.loads(notifications[0].payload)["contact_id"] == str(own.id)
+
+
+@pytest.mark.asyncio
+async def test_uazapi_webhook_pushes_device_messages_and_isolates_users(realtime_data, monkeypatch):
+    from cryptography.fernet import Fernet
+
+    from app.care.outbox import cipher
+    from app.uazapi.models import UazapiConnection
+    from app.uazapi.realtime import notify_connection_changed
+
+    users, _ = realtime_data
+    nutri, patient, other, _ = users
+    monkeypatch.setattr(get_settings(), "outbox_encryption_key", Fernet.generate_key().decode())
+    monkeypatch.setattr(get_settings(), "whatsapp_enabled", False)
+    connections = []
+    async with AsyncSessionLocal() as db, db.begin():
+        for user in (nutri, other):
+            connection = UazapiConnection(
+                user_id=user.id,
+                instance_id=str(uuid7()),
+                base_url="https://example.invalid",
+                encrypted_token=cipher().encrypt(b"synthetic-instance-token").decode(),
+            )
+            db.add(connection)
+            await db.flush()
+            connections.append(connection.id)
+    origin = {"origin": "http://localhost:5173"}
+    path = "/api/v1/whatsapp/uazapi"
+    with TestClient(app) as client:
+        assert (
+            client.post(path + "/realtime-ticket", headers=login(client, patient)).status_code
+            == 403
+        )
+        headers = login(client, nutri)
+        response = client.post(path + "/realtime-ticket", headers=headers)
+        assert response.status_code == 200
+        raw = response.json()["ticket"]
+        with pytest.raises(WebSocketDisconnect):
+            with client.websocket_connect(
+                path + "/realtime", headers={"origin": "https://evil.invalid"}
+            ):
+                pass
+        with client.websocket_connect(path + "/realtime", headers=origin) as ws:
+            ws.send_text(raw)
+            assert ws.receive_json() == {"type": "ready"}
+            with client.websocket_connect(path + "/realtime", headers=origin) as replay:
+                replay.send_text(raw)
+                with pytest.raises(WebSocketDisconnect):
+                    replay.receive_json()
+            async with AsyncSessionLocal() as db, db.begin():
+                await notify_connection_changed(db, connections[1])
+            event = {
+                "EventType": "messages",
+                "token": "synthetic-instance-token",
+                "message": {
+                    "messageid": "other-device-message",
+                    "chatid": "100@s.whatsapp.net",
+                    "sender": "owner@s.whatsapp.net",
+                    "fromMe": True,
+                    "messageType": "Conversation",
+                    "text": "Mensagem privada do aparelho",
+                    "messageTimestamp": 1788868800123,
+                },
+            }
+            assert client.post(f"{path}/webhook/{connections[0]}", json=event).status_code == 204
+            change = ws.receive_json()
+            assert change == {"type": "whatsapp.conversation_changed", "contact_id": None}
+            assert "Mensagem privada" not in json.dumps(change)
+            chats = client.get(path + "/conversations", headers=headers).json()
+            history = client.get(
+                f"{path}/conversations/{chats[0]['id']}/messages", headers=headers
+            ).json()
+            assert history["items"][0]["direction"] == "outbound"
+            assert history["items"][0]["text"] == "Mensagem privada do aparelho"
+            async with AsyncSessionLocal() as db, db.begin():
+                await db.execute(
+                    update(RefreshSessionModel)
+                    .where(RefreshSessionModel.user_id == nutri.id)
+                    .values(revoked_at=utcnow())
+                )
+            with pytest.raises(WebSocketDisconnect):
+                ws.receive_json()

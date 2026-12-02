@@ -1,0 +1,18 @@
+COMPRAÁGIL — VERSÃO COM CSVs EXTERNOS
+
+1. Extraia o ZIP.
+2. Copie a pasta CompraAgil inteira para a raiz do disco C:.
+   O arquivo principal deve ficar exatamente em C:\CompraAgil\CompraAgil.pbip.
+   Os CSVs devem ficar em C:\CompraAgil\dados.
+3. Abra o Power BI Desktop atualizado e abra C:\CompraAgil\CompraAgil.pbip.
+4. Clique em Atualizar para carregar os CSVs.
+5. Se solicitado, defina o nível de privacidade da fonte local como Organizacional.
+6. Selecione 01/04/2018 a 30/06/2018 e confira:
+   Vendas: R$ 2.807.156,64
+   Pedidos entregues: 19.646
+   Ticket: R$ 142,89
+   Entregas no prazo: 95,83%
+
+O modelo foi reduzido de aproximadamente 22 MB para poucos KB, separando dados e definições. Isso elimina a carga de texto incorporada no modelo, mas a causa do comportamento relatado ainda não foi confirmada. Esta versão também depende de validação no Power BI Desktop.
+
+Se somente a janela de carregamento sumir e o Power BI continuar aberto, verifique se a página de relatório aparece. Se o programa inteiro fechar, teste abrir um relatório em branco antes de tentar novamente e informe a versão do Power BI e qualquer mensagem apresentada.

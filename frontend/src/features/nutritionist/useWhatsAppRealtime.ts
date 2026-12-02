@@ -6,6 +6,7 @@ export function useWhatsAppRealtime(
   token: string,
   refresh: () => Promise<unknown>,
   onError: (reason: unknown) => void,
+  channel: "whatsapp" | "uazapi" = "whatsapp",
 ) {
   const [connected, setConnected] = useState(false);
   const [revision, setRevision] = useState(0);
@@ -80,12 +81,17 @@ export function useWhatsAppRealtime(
       const current = ++generation;
       try {
         const grant = await apiRequest<{ ticket: string }>(
-          "/whatsapp/realtime-ticket",
+          channel === "uazapi"
+            ? "/whatsapp/uazapi/realtime-ticket"
+            : "/whatsapp/realtime-ticket",
           { token, method: "POST" },
         );
         if (!active || current !== generation || !visible()) return;
         const url = new URL(
-          env.apiUrl.replace(/\/$/, "") + "/whatsapp/realtime",
+          env.apiUrl.replace(/\/$/, "") +
+            (channel === "uazapi"
+              ? "/whatsapp/uazapi/realtime"
+              : "/whatsapp/realtime"),
           window.location.href,
         );
         url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
@@ -175,6 +181,6 @@ export function useWhatsAppRealtime(
       window.removeEventListener("online", visibility);
       window.removeEventListener("offline", visibility);
     };
-  }, [token]);
+  }, [token, channel]);
   return { connected, revision };
 }

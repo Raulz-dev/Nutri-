@@ -22,6 +22,7 @@ from app.uazapi.messaging import (
     record_receipt,
 )
 from app.uazapi.models import UazapiConnection, UazapiConversation, UazapiMessage, UazapiSender
+from app.uazapi.realtime import notify_connection_changed
 from app.uazapi.router import Authorized, OwnedConnection, provider_error
 from app.users.domain.enums import UserRole, UserStatus
 from app.users.infrastructure.models import UserModel
@@ -139,6 +140,7 @@ async def store_message(db: AsyncSession, connection_id: UUID, message: Incoming
                 sender_id=sender_id,
                 external_id=message.message_id,
                 direction="outbound" if message.from_me else "inbound",
+                delivery_status="sent" if message.from_me else None,
                 provider_message_id=message.message_id if message.from_me else None,
                 kind=message.kind,
                 text=message.text,
@@ -239,13 +241,24 @@ async def receive_webhook(
         await apply_receipt(db, connection_id, envelope)
     if envelope.event_type == "messages":
         if isinstance(envelope.message, dict) and envelope.message.get("fromMe") is True:
-            await reconcile_echo(db, connection_id, envelope.message)
-            return Response(status_code=204)
+            if await reconcile_echo(db, connection_id, envelope.message):
+                await notify_connection_changed(db, connection_id)
+                return Response(status_code=204)
         try:
             message = IncomingMessage.model_validate(envelope.message)
         except ValidationError:
             raise HTTPException(400, "Mensagem inválida.") from None
-        await store_message(db, connection_id, message)
+        # An API echo without tracking metadata must not duplicate a platform send.
+        existing = message.from_me and await db.scalar(
+            select(UazapiMessage.id).where(
+                UazapiMessage.connection_id == connection_id,
+                UazapiMessage.provider_message_id == message.message_id,
+            )
+        )
+        if not existing:
+            await store_message(db, connection_id, message)
+    if envelope.event_type in ("messages", "messages_update"):
+        await notify_connection_changed(db, connection_id)
     return Response(status_code=204)
 
 

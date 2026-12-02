@@ -1,0 +1,20 @@
+.patient-preview {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: clamp(16px, 3vw, 40px);
+  color: #352744;
+  background: #f6f3fa;
+}
+
+.patient-preview-content {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 700px) {
+  .patient-preview-content {
+    padding: 18px;
+  }
+}

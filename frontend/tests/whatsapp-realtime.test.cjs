@@ -220,3 +220,46 @@ test("falha ao buscar atualização retorna ao polling e permite nova sincroniza
     h.restore();
   }
 });
+
+test("UazAPI usa canal próprio e atualiza ao receber notificação sem recarregar", async () => {
+  const { useWhatsAppRealtime } = await loadSource(
+    "./features/nutritionist/useWhatsAppRealtime.ts",
+  );
+  const h = harness();
+  let reads = 0;
+  const requests = [];
+  global.fetch = async (url) => {
+    requests.push(new URL(url).pathname);
+    return reply({ ticket: "uazapi-test-ticket" });
+  };
+  const hook = await renderHook(() =>
+    useWhatsAppRealtime(
+      "synthetic-token",
+      async () => {
+        reads++;
+      },
+      () => {},
+      "uazapi",
+    ),
+  );
+  try {
+    assert.deepEqual(requests, ["/api/v1/whatsapp/uazapi/realtime-ticket"]);
+    const socket = h.Socket.instances[0];
+    assert.match(socket.url, /\/whatsapp\/uazapi\/realtime$/);
+    await act(async () => {
+      socket.open();
+      socket.message({ type: "ready" });
+    });
+    assert.equal(hook.current.connected, true);
+    const before = reads;
+    await act(async () =>
+      socket.message({ type: "whatsapp.conversation_changed" }),
+    );
+    await h.tick(50);
+    assert.equal(reads, before + 1);
+    assert.equal(hook.current.revision, 2);
+  } finally {
+    await hook.unmount();
+    h.restore();
+  }
+});
